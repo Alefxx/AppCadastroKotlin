@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import android.widget.Toast
 
 class Databasehandler(context: Context) : SQLiteOpenHelper(
     context,
@@ -36,9 +35,6 @@ class Databasehandler(context: Context) : SQLiteOpenHelper(
     fun incluirAgenda(age: Agenda) {
         val bd = this.writableDatabase
 
-        //val valores = ContentValues().appy
-        // bd.execSQL("INSERT INTO agenda(nome, celular, email, datacadastro) values()")
-
         val valores = ContentValues()
         valores.put("nome", age.nome)
         valores.put("telefone", age.telefone)
@@ -61,8 +57,8 @@ class Databasehandler(context: Context) : SQLiteOpenHelper(
         bd.update(
             "agenda",
             valores,
-            "_id = ${age.id}",
-            null
+            "_id = ?",
+            arrayOf(age.id.toString())
         )
 
         bd.close()
@@ -73,69 +69,70 @@ class Databasehandler(context: Context) : SQLiteOpenHelper(
 
         bd.delete(
             "agenda",
-            "_id = ${age.id}",
-            null
+            "_id = ?",
+            arrayOf(age.id.toString())
         )
+
+        bd.close()
     }
 
     fun pesquisar(id: Int): Agenda? {
         val bd = this.readableDatabase
 
-        var resultadoConsulta = bd.query(
+        val cursor = bd.query(
             "agenda",
             null,
-            "_id = ${id}",
-            null,
+            "_id = ?",
+            arrayOf(id.toString()),
             null,
             null,
             null
         )
 
-        if (resultadoConsulta.moveToNext()) {
-
-            // Define e inicia o objeto agenda:
-            var age = Agenda(
-                resultadoConsulta.getInt(0),
-                resultadoConsulta.getString(1),
-                resultadoConsulta.getString(2),
-                resultadoConsulta.getString(3),
-                resultadoConsulta.getString(4)
+        var age: Agenda? = null
+        if (cursor.moveToFirst()) {
+            age = Agenda(
+                cursor.getInt(0),
+                cursor.getString(1),
+                cursor.getString(2),
+                cursor.getString(3),
+                cursor.getString(4)
             )
-
-            return age
-        } else {
-            return null
         }
+
+        cursor.close()
+        bd.close()
+        return age
     }
 
     fun listar(): MutableList<Agenda> {
         val bd = this.readableDatabase
 
-        val resultadoConsulta = bd.query(
+        val cursor = bd.query(
             "agenda",
             null,
             null,
             null,
             null,
             null,
-            null
+            "_id ASC"
         )
 
         val listaAgenda = mutableListOf<Agenda>()
 
-        while (resultadoConsulta.moveToNext()) {
+        while (cursor.moveToNext()) {
             val age = Agenda(
-                resultadoConsulta.getInt(0),
-                resultadoConsulta.getString(1),
-                resultadoConsulta.getString(2),
-                resultadoConsulta.getString(3),
-                resultadoConsulta.getString(4)
+                cursor.getInt(0),
+                cursor.getString(1),
+                cursor.getString(2),
+                cursor.getString(3),
+                cursor.getString(4)
             )
-
-            // Adiciona o objeto "age" na lista "listaAgenda"
             listaAgenda.add(age)
         }
 
+        cursor.close()
+        bd.close()
         return listaAgenda
     }
 }
